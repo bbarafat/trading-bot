@@ -47,21 +47,31 @@ def sma(
 
 
 def ema(
+
     prices: pd.Series | pd.DataFrame,
+
     span: int
+
 ) -> pd.Series | pd.DataFrame:
+
     """
+
     Calculate an Exponential Moving Average.
 
     More weight is assigned to recent prices than in an SMA.
+
     """
+
     if span <= 0:
+
         raise ValueError("span must be greater than zero.")
 
     return prices.ewm(
+
         span=span,
-        adjust=False,
-        min_periods=span
+
+        adjust=False
+
     ).mean()
 
 
@@ -96,10 +106,12 @@ def macd(
     macd_line = fast_ema - slow_ema
 
     signal_line = macd_line.ewm(
-        span=signal_span,
-        adjust=False,
-        min_periods=signal_span
-    ).mean()
+
+    span=signal_span,
+
+    adjust=False
+
+).mean()
 
     histogram = macd_line - signal_line
 

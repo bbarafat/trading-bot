@@ -1,0 +1,26 @@
+name: quant
+channels:
+  - conda-forge
+dependencies:
+  - plotly
+  - statsmodels
+  - scikit-learn
+  - pytorch
+  - pandas
+  - seaborn
+  - numpy
+  - pandas-ta
+  - polars
+  - scipy
+  - ta-lib
+  - pyportfolioopt
+  - riskfolio-lib
+  - matplotlib
+  - python-dotenv
+  - vadersentiment
+  - pandas-datareader
+  - apscheduler
+  - ipykernel
+  - yfinance
+  - loguru
+

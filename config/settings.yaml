@@ -1,0 +1,355 @@
+# =============================================================================
+# TRADING BOT — MASTER CONFIGURATION
+# =============================================================================
+# This file controls every major parameter in the system.
+# NEVER put actual API keys here — those go in the .env file.
+# This file is safe to commit to version control.
+#
+# How this file is used:
+#   from src.utils.config import load_config
+#   config = load_config()
+#   symbols = config['watchlist']['equities']
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# ENVIRONMENT
+# Switch between 'paper' and 'live' here. The execution layer reads this
+# and will refuse to place real orders unless mode is explicitly 'live'.
+# Start in paper. Always.
+# -----------------------------------------------------------------------------
+environment:
+  mode: paper                      # OPTIONS: paper | live
+  timezone: America/New_York       # All market times in ET
+  log_level: INFO                  # OPTIONS: DEBUG | INFO | WARNING | ERROR
+
+
+# -----------------------------------------------------------------------------
+# WATCHLIST
+# Curated as of May 2026 based on analyst consensus, momentum, fundamentals.
+# Organized by category so we can apply different strategies per group.
+#
+# EQUITIES — High conviction picks:
+#   NVDA : AI infrastructure leader, 61% projected revenue growth (CFRA)
+#   AVGO : Broadcom — ASIC + networking, AI revenue run rate target $100B by 2027
+#   MSFT : Microsoft — durable mid-teens growth, strong AI integration (Morgan Stanley)
+#   AMZN : AWS + e-commerce, top Wall Street pick (CNBC analysts)
+#   META : AI-heavy capex, strong FCF, possible $1000 PT by EOY 2026 (Motley Fool)
+#   GOOGL: Alphabet — AI search + cloud, diversified revenue
+#   AAPL : Stable, high cash flow, services growth — core anchor position
+#   GS   : Goldman Sachs — M&A cycle, favorable regulatory env, 12.9% rev growth
+#   WFC  : Wells Fargo — asset cap lifted 2025, improving ROTCE target 17-18%
+#   BN   : Brookfield — AI infrastructure fund, 25% annual earnings growth target
+#   PLD  : Prologis — logistics REIT, record leases, digital infrastructure
+#   MELI : MercadoLibre — "Amazon of Latin America", dominant fintech + ecommerce
+#
+# ETFs — Core portfolio + tactical exposure:
+#   SPY  : S&P 500 — broad market anchor, benchmark for all performance
+#   QQQ  : Nasdaq 100 — tech-heavy growth exposure
+#   VTI  : Total US market — broadest domestic exposure
+#   VOO  : Vanguard S&P 500 — low cost core
+#   VUG  : Vanguard Growth — growth tilt
+#   VTV  : Vanguard Value — value tilt (outperforming in 2026 rate environment)
+#   SCHD : Schwab Dividend — beating market in 2026, energy+staples heavy
+#   XLK  : Technology sector ETF
+#   XLF  : Financial sector ETF
+#   XLE  : Energy sector ETF
+#   XLV  : Healthcare sector ETF
+#   XLI  : Industrials sector ETF
+#   GLD  : Gold — macro hedge, dollar hedge
+#   TLT  : Long-term Treasury — rate sensitivity, risk-off indicator
+#   IEF  : Intermediate Treasury — yield curve positioning
+#
+# CRYPTO — Bitcoin only for now, added via separate exchange API in Phase 9
+#   BTC-USD: Bitcoin — macro asset, inflation hedge, momentum driven
+# -----------------------------------------------------------------------------
+watchlist:
+ 
+  equities:
+    # AI & Technology — highest growth conviction
+    - NVDA    # AI chips, dominant GPU market share
+    - AVGO    # AI ASICs, networking, semi diversification
+    - MSFT    # Cloud + AI, enterprise moat
+    - AMZN    # AWS cloud, e-commerce, advertising
+    - META    # Social + AI, massive FCF generation
+    - GOOGL   # Search + cloud + AI, diversified
+
+    # Stable anchors — quality + cash flow
+    - AAPL    # Consumer ecosystem, services flywheel
+    - GS      # Investment banking cycle play
+    - WFC     # Banking recovery, improving fundamentals
+
+    # Alternative growth
+    - BN      # AI infrastructure + real estate + wealth mgmt
+    - PLD     # Logistics REIT + digital infrastructure
+    - MELI    # Latin America e-commerce + fintech
+
+  etfs:
+    # Broad market core
+    - SPY     # S&P 500 benchmark
+    - QQQ     # Nasdaq 100 tech exposure
+    - VTI     # Total US market
+    - VOO     # Low cost S&P 500
+
+    # Style tilts
+    - VUG     # Growth tilt
+    - VTV     # Value tilt (outperforming in 2026)
+    - SCHD    # Dividend quality, beating market in 2026
+
+    # Sector ETFs for rotation strategy
+    - XLK     # Technology
+    - XLF     # Financials
+    - XLE     # Energy
+    - XLV     # Healthcare
+    - XLI     # Industrials
+
+    # Macro hedges
+    - GLD     # Gold
+    - TLT     # Long duration treasury
+    - IEF     # Intermediate treasury
+
+  crypto:
+    - BTC-USD  # Bitcoin (Phase 9 — placeholder for now)
+
+
+# -----------------------------------------------------------------------------
+# DATA SETTINGS
+# Controls how we pull and cache historical data.
+# Longer history = better backtests but slower load times.
+# -----------------------------------------------------------------------------
+data:
+  historical_start: "2015-01-01"   # How far back to pull for backtesting
+  historical_end: "today"          # "today" resolves dynamically in code
+
+  # Intervals available: 1m, 2m, 5m, 15m, 30m, 60m, 90m, 1h, 1d, 5d, 1wk, 1mo
+  default_interval: "1d"           # Daily bars for most strategies
+  intraday_interval: "5m"          # 5-minute bars for intraday signals
+
+  cache:
+    enabled: true                  # Cache downloaded data locally
+    directory: "data/cache"        # Where cache files are stored
+    expiry_hours: 24               # Re-download after this many hours
+
+
+# -----------------------------------------------------------------------------
+# MOOMOO API CONNECTION
+# The Moomoo desktop app acts as a local gateway.
+# It must be running before any trades can be placed.
+# Port 11111 is the default — only change if you've changed it in Moomoo.
+# -----------------------------------------------------------------------------
+moomoo:
+  host: "127.0.0.1"
+  port: 11111
+  trade_env: SIMULATE              # SIMULATE = paper trading | REAL = live
+  market: US                       # US market focus
+  timeout_seconds: 10              # API call timeout
+  retry_attempts: 3                # Retry failed API calls this many times
+
+
+# -----------------------------------------------------------------------------
+# PORTFOLIO CONSTRUCTION
+# Target allocations define the long-term desired portfolio weights.
+# The rebalancing engine will drift-check against these targets.
+#
+# Total must equal 1.0 (100%)
+# Adjust these as the strategy matures through backtesting.
+# -----------------------------------------------------------------------------
+portfolio:
+  total_capital: 10000             # Starting paper capital in USD
+
+  # Target allocation by asset class
+  # These are starting assumptions — optimization will refine them
+  target_allocation:
+    equities: 0.50                 # 50% individual stocks
+    etfs: 0.35                     # 35% ETF core + tactical
+    crypto: 0.05                   # 5% BTC (Phase 9)
+    cash: 0.10                     # 10% cash buffer for opportunities
+
+  # Rebalancing — how often to check and correct drift
+  rebalancing:
+    method: threshold              # OPTIONS: threshold | calendar | combined
+    threshold_pct: 5.0             # Rebalance if any asset drifts >5% from target
+    calendar_frequency: monthly    # For calendar method: daily|weekly|monthly
+
+  # Maximum single-position size (prevents over-concentration)
+  max_position_size_pct: 10.0      # No single stock > 10% of portfolio
+
+
+# -----------------------------------------------------------------------------
+# RISK MANAGEMENT
+# These are hard limits the bot will NEVER exceed, regardless of signals.
+# Think of these as circuit breakers.
+# -----------------------------------------------------------------------------
+risk:
+  # Portfolio-level stops
+  max_drawdown_pct: 15.0           # Halt all trading if portfolio drops >15%
+  daily_loss_limit_pct: 3.0        # Halt trading if down >3% in a single day
+
+  # Position-level stops
+  stop_loss_pct: 7.0               # Exit any position that drops >7% from entry
+  take_profit_pct: 25.0            # Take profit at +25% (adjustable per strategy)
+
+  # Sizing
+  position_sizing_method: kelly    # OPTIONS: kelly | fixed_fractional | equal_weight
+  kelly_fraction: 0.25             # Use 25% of full Kelly (conservative — full Kelly is aggressive)
+  max_positions: 20                # Maximum number of open positions at once
+
+  # Volatility filter — avoid entering trades in extreme volatility
+  vix_threshold: 35.0              # If VIX > 35, reduce position sizes by 50%
+
+
+# -----------------------------------------------------------------------------
+# SIGNAL PARAMETERS
+# Technical indicator settings.
+# These are starting defaults — backtesting will optimize these values.
+# All periods are in trading days unless noted.
+# -----------------------------------------------------------------------------
+signals:
+
+  # Trend signals
+  moving_averages:
+    sma_fast: 20                   # Fast SMA period
+    sma_slow: 50                   # Slow SMA period
+    sma_trend: 200                 # Long-term trend filter
+    ema_fast: 12                   # Fast EMA (also used in MACD)
+    ema_slow: 26                   # Slow EMA (also used in MACD)
+
+  macd:
+    fast: 12
+    slow: 26
+    signal: 9
+
+  # Momentum signals
+  rsi:
+    period: 14
+    oversold: 30                   # RSI below this = potential buy signal
+    overbought: 70                 # RSI above this = potential sell signal
+
+  stochastic:
+    k_period: 14
+    d_period: 3
+    smooth_k: 3
+
+  # Volatility signals
+  bollinger_bands:
+    period: 20
+    std_dev: 2.0
+
+  atr:
+    period: 14                     # Average True Range — used for stop sizing
+
+  # Volume signals
+  volume:
+    avg_period: 20                 # Volume moving average period
+    surge_multiplier: 2.0          # Volume > 2x average = significant
+
+  # Regime detection
+  regime:
+    hmm_states: 3                  # Hidden Markov Model: bull | neutral | bear
+    lookback_days: 252             # 1 year of data for regime fitting
+
+
+# -----------------------------------------------------------------------------
+# MACRO DATA (FRED API)
+# Economic indicators we track for the macro signal layer.
+# FRED series IDs — look up more at https://fred.stlouisfed.org
+# -----------------------------------------------------------------------------
+macro:
+  fred_series:
+    fed_funds_rate: "FEDFUNDS"     # Federal Funds Rate
+    cpi_all_items: "CPIAUCSL"      # Consumer Price Index
+    unemployment: "UNRATE"         # Unemployment Rate
+    gdp_growth: "GDP"              # Gross Domestic Product
+    yield_10yr: "DGS10"            # 10-Year Treasury Yield
+    yield_2yr: "DGS2"              # 2-Year Treasury Yield (yield curve)
+    yield_curve: "T10Y2Y"          # 10Y minus 2Y spread (inversion indicator)
+    vix: "VIXCLS"                  # VIX Volatility Index (from FRED)
+    dollar_index: "DTWEXBGS"       # US Dollar Index (broad)
+    credit_spread: "BAMLH0A0HYM2"  # High Yield credit spread
+
+  # Macro regime thresholds
+  regime:
+    yield_curve_inversion: 0.0     # Spread below 0 = inverted (recession risk)
+    high_inflation_cpi_yoy: 3.5    # CPI YoY above this = high inflation regime
+    recession_unemployment: 5.5    # Unemployment above this = stress signal
+
+
+# -----------------------------------------------------------------------------
+# SENTIMENT SETTINGS
+# Controls how we score and weight sentiment signals.
+# Sentiment is a secondary signal — it confirms, not leads.
+# -----------------------------------------------------------------------------
+sentiment:
+  # Options market sentiment
+  options:
+    put_call_ratio_bearish: 1.2    # P/C ratio above this = bearish sentiment
+    put_call_ratio_bullish: 0.7    # P/C ratio below this = bullish sentiment
+
+  # News sentiment (NLP scoring via FinBERT or VADER)
+  news:
+    lookback_days: 3               # Score news from last N days
+    min_articles: 5                # Need at least this many articles for a valid signal
+    bullish_threshold: 0.15        # Compound score above this = bullish
+    bearish_threshold: -0.15       # Compound score below this = bearish
+
+  # Social sentiment (Reddit — Phase 4)
+  reddit:
+    subreddits:
+      - "wallstreetbets"
+      - "investing"
+      - "stocks"
+      - "SecurityAnalysis"
+    lookback_hours: 24
+    min_posts: 10
+
+
+# -----------------------------------------------------------------------------
+# LOGGING & ALERTS
+# Controls what gets logged and how you're notified of events.
+# -----------------------------------------------------------------------------
+logging:
+  directory: "logs"
+  rotation: "1 day"               # New log file each day
+  retention: "30 days"            # Keep 30 days of logs
+  format: "{time} | {level} | {message}"
+
+  # What events to log
+  log_trades: true
+  log_signals: true
+  log_portfolio_snapshot: true
+  snapshot_frequency: "1h"        # Log full portfolio state every hour
+
+alerts:
+  # Email alerts (configure SMTP credentials in .env)
+  email:
+    enabled: false                 # Set to true once .env is configured
+    on_trade_executed: true
+    on_stop_loss_triggered: true
+    on_drawdown_limit_hit: true
+    on_daily_summary: true
+    daily_summary_time: "16:30"   # After market close ET
+
+  # SMS alerts via Twilio (configure in .env — Phase 7)
+  sms:
+    enabled: false
+    on_critical_events_only: true  # Only halt/drawdown events
+
+
+# -----------------------------------------------------------------------------
+# BACKTESTING
+# Controls how backtests are run and what results are saved.
+# -----------------------------------------------------------------------------
+backtesting:
+  start_date: "2018-01-01"        # Backtest from here (includes 2020 crash)
+  end_date: "2024-12-31"          # Leave 2025+ as out-of-sample validation
+  initial_capital: 10000
+  commission_pct: 0.001           # 0.1% per trade (conservative estimate)
+  slippage_pct: 0.001             # 0.1% slippage model
+  results_directory: "results"
+
+  # Walk-forward validation (prevents overfitting)
+  walk_forward:
+    enabled: true
+    train_months: 24              # Train on 2 years
+    test_months: 6                # Test on 6 months
+    step_months: 3                # Step forward 3 months each iteration

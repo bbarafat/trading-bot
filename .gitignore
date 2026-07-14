@@ -216,3 +216,58 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# =============================================================================
+# .gitignore — Trading Bot
+# =============================================================================
+# These files should NEVER be committed to version control.
+# Most importantly: API keys, cached data, and virtual environments.
+
+# --- SECRETS (CRITICAL — never commit these) ---
+config/.env
+*.pem
+*.key
+
+# --- Python environment ---
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# --- Jupyter ---
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# --- Data & cache (can be large, regenerated from code) ---
+data/cache/
+data/processed/
+*.parquet
+*.feather
+*.h5
+
+# --- Logs (generated at runtime) ---
+logs/
+*.log
+
+# --- Results (optional — commit if you want to track backtest results) ---
+# results/
+
+# --- IDE ---
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# --- Coverage & testing artifacts ---
+.coverage
+htmlcov/
+.pytest_cache/
