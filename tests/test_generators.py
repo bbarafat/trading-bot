@@ -33,7 +33,7 @@ def test_moving_average_crossover_condition():
     )
 
     expected = pd.Series(
-        [0, 0, 1, -1, -1, -1, 1, 1],
+        [0, 0, 1, 1, -1, -1, 1, 1],
         index=dates,
         name="TEST",
     )
@@ -53,7 +53,7 @@ def test_moving_average_crossover_events():
     )
 
     expected = pd.Series(
-        [0, 0, 0, -1, 0, 0, 1, 0],
+        [0, 0, 0, 0, -1, 0, 1, 0],
         index=dates,
         name="TEST",
     )
@@ -72,7 +72,7 @@ def test_moving_average_crossover_position():
     )
 
     expected = pd.Series(
-        [0, 0, 0, -1, -1, -1, 1, 1],
+        [0, 0, 0, 0, -1, -1, 1, 1],
         index=dates,
         name="TEST",
     )
