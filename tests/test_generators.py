@@ -155,4 +155,169 @@ def test_events_to_positions():
         expected,
     )
 
-    
+
+def test_rsi_signal_condition(monkeypatch):
+    fake_rsi = pd.Series(
+        [20, 30, 45, 70, 80],
+        name="TEST",
+    )
+
+    prices = pd.Series(
+        [10, 11, 12, 13, 14],
+        name="TEST",
+    )
+
+    monkeypatch.setattr(
+        generators.technical,
+        "rsi",
+        lambda prices, window: fake_rsi,
+    )
+
+    actual = generators.rsi_signal(
+        prices,
+        window=14,
+        oversold=30,
+        overbought=70,
+        output="condition",
+    )
+
+    expected = pd.Series(
+        [1, 0, 0, 0, -1],
+        name="TEST",
+    )
+
+    pdt.assert_series_equal(
+        actual,
+        expected,
+    )
+
+def test_rsi_signal_rejects_invalid_thresholds():
+    with pytest.raises(
+        ValueError,
+        match="oversold must be smaller",
+    ):
+        generators.rsi_signal(
+            prices,
+            oversold=70,
+            overbought=30,
+        )
+
+def test_rsi_signal_rejects_out_of_range_threshold():
+    with pytest.raises(
+        ValueError,
+        match="oversold must be between 0 and 100",
+    ):
+        generators.rsi_signal(
+            prices,
+            oversold=-5,
+        )
+
+def test_positions_to_events():
+    positions = pd.Series(
+        [0, 1, 1, 0, -1, -1, 0],
+        name="TEST",
+    )
+
+    expected = pd.Series(
+        [0, 1, 0, -1, -1, 0, 1],
+        name="TEST",
+    )
+
+    actual = generators.positions_to_events(
+        positions
+    )
+
+    pdt.assert_series_equal(
+        actual,
+        expected,
+    )
+
+def test_positions_to_events_handles_reversals():
+    positions = pd.Series(
+        [0, 1, -1, 1, 0],
+        name="TEST",
+    )
+
+    expected = pd.Series(
+        [0, 1, -2, 2, -1],
+        name="TEST",
+    )
+
+    actual = generators.positions_to_events(
+        positions
+    )
+
+    pdt.assert_series_equal(
+        actual,
+        expected,
+    )
+
+def test_rsi_signal_events(monkeypatch):
+    fake_rsi = pd.Series(
+        [50, 20, 25, 45, 80, 75, 50],
+        name="TEST",
+    )
+
+    test_prices = pd.Series(
+        [10, 11, 12, 13, 14, 15, 16],
+        name="TEST",
+    )
+
+    monkeypatch.setattr(
+        generators.technical,
+        "rsi",
+        lambda prices, window: fake_rsi,
+    )
+
+    actual = generators.rsi_signal(
+        test_prices,
+        window=14,
+        oversold=30,
+        overbought=70,
+        output="event",
+    )
+
+    expected = pd.Series(
+        [0, 1, 0, -1, -1, 0, 1],
+        name="TEST",
+    )
+
+    pdt.assert_series_equal(
+        actual,
+        expected,
+    )
+
+def test_rsi_signal_position(monkeypatch):
+    fake_rsi = pd.Series(
+        [50, 20, 25, 45, 80, 75, 50],
+        name="TEST",
+    )
+
+    test_prices = pd.Series(
+        [10, 11, 12, 13, 14, 15, 16],
+        name="TEST",
+    )
+
+    monkeypatch.setattr(
+        generators.technical,
+        "rsi",
+        lambda prices, window: fake_rsi,
+    )
+
+    actual = generators.rsi_signal(
+        test_prices,
+        window=14,
+        oversold=30,
+        overbought=70,
+        output="position",
+    )
+
+    expected = pd.Series(
+        [0, 1, 1, 0, -1, -1, 0],
+        name="TEST",
+    )
+
+    pdt.assert_series_equal(
+        actual,
+        expected,
+    )

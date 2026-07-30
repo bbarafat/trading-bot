@@ -111,6 +111,51 @@ def events_to_positions(
     return positions
 
 
+def positions_to_events(
+    positions: SignalData,
+) -> SignalData:
+    """
+    Convert target positions into position-change events.
+
+    Parameters
+    ----------
+    positions:
+        Desired position on each date:
+
+        1  = long
+        0  = flat
+        -1 = short
+
+    Returns
+    -------
+    pd.Series or pd.DataFrame
+        Required change in position:
+
+        1   = increase position by one unit
+        -1  = decrease position by one unit
+        0   = no position change
+        2   = reverse from short to long
+        -2  = reverse from long to short
+
+    Examples
+    --------
+    Positions:
+
+        [0, 1, 1, 0, -1, -1, 0]
+
+    Events:
+
+        [0, 1, 0, -1, -1, 0, 1]
+    """
+    previous_positions = positions.shift(1).fillna(0)
+
+    events = (
+        positions - previous_positions
+    ).astype(int)
+
+    return events
+
+
 # Moving Average Crossover Signal Generator
 def moving_average_crossover(
     prices: SignalData,
@@ -219,3 +264,114 @@ def moving_average_crossover(
     return events_to_positions(
         events
     )
+
+
+def rsi_signal(
+    prices: SignalData,
+    window: int = 14,
+    oversold: float = 30.0,
+    overbought: float = 70.0,
+    output: SignalOutput = "condition",
+) -> SignalData:
+    """
+    Generate an RSI-based mean-reversion signal.
+
+    Parameters
+    ----------
+    prices:
+        Price Series or DataFrame.
+
+    window:
+        RSI lookback period.
+
+    oversold:
+        RSI threshold below which the signal is bullish.
+
+    overbought:
+        RSI threshold above which the signal is bearish.
+
+    output:
+        Form of signal to return:
+
+        - "condition":
+          Current RSI state:
+          1 when oversold,
+          -1 when overbought,
+          0 otherwise.
+
+        - "event":
+          Required change from the previous target position.
+          Values may range from -2 to 2.
+
+        - "position":
+          Target position:
+          1 long, 0 flat, or -1 short.
+
+    Returns
+    -------
+    pd.Series or pd.DataFrame
+        Signal values using:
+
+        1  = bullish
+        0  = neutral or unavailable
+        -1 = bearish
+    """
+    if window <= 0:
+        raise ValueError(
+            "window must be greater than zero."
+        )
+
+    if not 0 <= oversold <= 100:
+        raise ValueError(
+            "oversold must be between 0 and 100."
+        )
+
+    if not 0 <= overbought <= 100:
+        raise ValueError(
+            "overbought must be between 0 and 100."
+        )
+
+    if oversold >= overbought:
+        raise ValueError(
+            "oversold must be smaller than overbought."
+        )
+
+    if output not in {
+        "condition",
+        "event",
+        "position",
+    }:
+        raise ValueError(
+            "output must be 'condition', 'event', or 'position'."
+        )
+
+    rsi_values = technical.rsi(
+        prices,
+        window=window,
+    )
+
+    condition = prices.copy()
+    condition.loc[:] = 0
+    condition = condition.astype(int)
+
+    condition = condition.mask(
+        rsi_values < oversold,
+        1,
+    )
+
+    condition = condition.mask(
+        rsi_values > overbought,
+        -1,
+    )
+
+    if output == "condition":
+        return condition
+
+    events = positions_to_events(
+        condition
+    )
+
+    if output == "event":
+        return events
+
+    return condition
